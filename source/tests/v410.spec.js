@@ -118,7 +118,9 @@ test('oncology page: "ไม่ใช่ cancer" removes a suggestion and can be
 async function mockGoogle(page, files = []) {
   await page.route('https://accounts.google.com/**', async r => {
     const u = new URL(r.request().url()), back = u.searchParams.get('redirect_uri'), st = u.searchParams.get('state')
-    await r.fulfill({ status: 302, headers: { location: `${back}#access_token=tok-${Date.now()}&token_type=Bearer&expires_in=3600&scope=${encodeURIComponent(u.searchParams.get('scope'))}&state=${st}` } })
+    const to = `${back}#access_token=tok-${Date.now()}&token_type=Bearer&expires_in=3600&scope=${encodeURIComponent(u.searchParams.get('scope'))}&state=${st}`
+    // a page that sends the browser back (WebKit in Playwright can't fake an HTTP 302)
+    await r.fulfill({ contentType: 'text/html', body: `<!doctype html><script>location.replace(${JSON.stringify(to)})</script>` })
   })
   await page.route('https://www.googleapis.com/**', async r => {
     const u = r.request().url()
